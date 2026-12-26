@@ -2,6 +2,7 @@ import express from 'express'
 import helmet from 'helmet'
 import cookieParser from 'cookie-parser'
 import { authRoutes } from './routes/auth.js'
+import { serviceRoutes } from './routes/services.js'
 import { errors } from './middleware/errors.js'
 
 export function createApp(options) {
@@ -12,6 +13,7 @@ export function createApp(options) {
   app.use(express.json({ limit: '8kb' }))
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
   app.use('/api/auth', authRoutes(options))
+  app.use('/api/services', serviceRoutes(options))
   app.use(errors)
   return app
 }

@@ -1,4 +1,31 @@
-# CodeZero activity for Phase 2
+# CodeZero activity
+
+## Phase 3 — Service management and manual checks
+
+Work item `6b301ec19fdaa47ee655c2a5` used the existing checkout on main.
+The agent checked the approved architecture and working tree and submitted
+five tasks for approval. After approval it recorded evidence for the model and
+target policy, owner-scoped CRUD, pinned transport, and authenticated checks.
+The service API reuses the Phase 2 session and CSRF middleware. An internal
+revision distinguishes separate uses of the same URL. Test doubles supply DNS
+and transport results without contacting external endpoints.
+
+Security Reviewer inspected the working tree. The review identified two medium
+availability risks (unthrottled searches and capacity held by slow database writes)
+and one low risk (abandoned saves retaining DNS slots). The agent added owner
+throttling and separate capacity for lists, bounded driver operations and cancelled
+DNS on disconnect. Regression tests cover owner isolation, driver timeout options,
+recovery after failure and cancellation. No service-count quota was introduced.
+
+For the final task (`3c715c6c`), the agent recorded 27/27 automated tests,
+4/4 development smoke checks and a successful production build. A Chrome GPU
+restriction inside the CodeZero execution environment stopped the browser test
+before its assertions. The user independently ran `npm.cmd run test:browser`
+from `D:\OpsPulse` in the normal VS Code PowerShell terminal. The single
+authentication regression passed with no failures or skips. This supplied
+the final [Phase 3 verification evidence](verification.md).
+
+## Phase 2 — Foundation and authentication
 
 Work item `6b3001b61e966c2ba1d84d67` covers the MERN foundation and authentication in
 `roshansahoo2004/opspulse` on `main`.

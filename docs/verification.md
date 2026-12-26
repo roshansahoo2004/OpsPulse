@@ -1,4 +1,54 @@
-# Phase 2 verification
+# OpsPulse verification
+
+## Phase 3 — December 27, 2026
+
+The agent checked the root, GitHub origin and branch with `git rev-parse --show-toplevel`,
+`git remote get-url origin` and `git status --short --branch`. They matched
+`D:/OpsPulse`, `roshansahoo2004/opspulse` and `main`. The initial working tree
+was clean. `git check-ignore server/.env` printed `server/.env`. No install was run.
+
+| Command | Agent-observed outcome |
+| --- | --- |
+| `npm.cmd test` | 12, 15, 20 and 24 tests passed at successive implementation steps. After security fixes, 27 passed, 0 failed, 0 skipped, including the original 8 authentication tests |
+| `npm.cmd run dev` | Direct and proxied health OK on loopback ports 3000 and 5173. Entering q stopped both with exit 0 |
+| `npm.cmd run verify:dev` | All four passed for /, /src/main.jsx, /api/health and anonymous /api/auth/me |
+| `npm.cmd run build` | Vite 8.4.6 transformed 17 modules and built in 204 ms |
+| `git diff --check` | Exit 0 with LF-to-CRLF warnings only |
+| `git status --short --untracked-files=all` | Seven modified files and twelve new service and test files. No environment files listed |
+| `npm.cmd run test:browser` | 1 failed before application assertions. CodeZero Chrome GPU process exited with -1073741790. Elevated retry failed with `helper_unknown_error: setup refresh had errors` |
+
+The isolated tests used random local MongoDB databases. Service tests exercised
+two owners, CRUD, mutation protection, invalid inputs, bounded literal searches,
+pagination, check quotas, overlap, deletion and A-to-B-to-A edits. Controlled
+DNS, clocks and transports verified mixed-address rejection, mapped IPv6, pinned
+request options and hostname checks, redirects, status thresholds and cancellation.
+In one simulation DNS consumed 4200 ms and the pending HTTPS request was destroyed
+800 ms later. The database failure test checked the timeout passed to the driver
+and simulated a failed write. No real network outage, external destination or
+live TLS handshake was used. The initial test run warned about Mongoose
+`validateSync`. The model test now uses async validation.
+
+### Independent browser regression passed
+
+The Chrome GPU restriction occurred inside the CodeZero execution environment.
+The user independently ran the same command, `npm.cmd run test:browser`, from
+`D:\OpsPulse` in the normal VS Code PowerShell terminal and reported these results.
+
+| Scenario | Result | Duration |
+| --- | --- | --- |
+| Browser registration, refresh, logout and anonymous refresh | Passed | 1697.0757 ms |
+
+The run took 2841.0824 ms in total. Of 1 test, 1 passed, 0 failed, 0 were
+cancelled, 0 were skipped and 0 were marked todo.
+
+### Final Phase 3 results
+
+All 27 automated tests passed, including the eight Phase 2 authentication
+regressions. All four development smoke checks and the separate browser
+authentication regression passed. The production build succeeded. The security
+review concluded with all [three identified risks](CODE0_USAGE.md) addressed.
+
+## Phase 2 verification
 
 Windows PowerShell, Node v24.13.0, npm 11.6.2, local MongoDB. Initial setup
 started December 26, 2026. The resumed checks ran December 27, local time.
