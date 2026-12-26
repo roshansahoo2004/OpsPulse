@@ -1,0 +1,37 @@
+# CodeZero activity for Phase 2
+
+Work item `6b3001b61e966c2ba1d84d67` covers the MERN foundation and authentication in
+`roshansahoo2004/opspulse` on `main`.
+
+The user had reported an earlier checkout issue. The approved plan records that
+local discovery resolved the repository even though the organization index was
+empty. The original checkout error text was unavailable. For this work item the
+agent verified the local root, branch and origin against the approved association.
+The resumed run used the same checkout and in-progress task. No clone or new plan
+was needed.
+
+## Task history
+
+- `b283b9e5` added workspaces, configuration, health and the React entry point.
+  Registry access initially stopped the task. The user installed dependencies in
+  PowerShell. The agent then compared the manifests, lockfile and installed versions,
+  checked both health URLs and recorded completion.
+- `3da92dd5` started with isolated HTTP tests. The agent implemented session cookies,
+  CSRF checks, registration, login, restoration and logout. Security Reviewer flagged
+  development database fallback, a shared proxy quota and duplicate disclosure.
+  Production now requires a dedicated database and trusts only loopback proxies.
+  Duplicate registration still returns 409. The agent recorded the eight passing tests.
+- `24554d5b` added development smoke checks, a separate browser scenario and setup
+  documentation. The agent verified the development server and production build.
+  A Chrome GPU restriction inside the CodeZero execution environment blocked the
+  browser test. The user independently ran `npm.cmd run test:browser` in the
+  normal VS Code PowerShell terminal and reported one pass with no failures or
+  skips. That result supplied the final [verification evidence](verification.md).
+
+## Design decisions
+
+A single Node process starts Express after MongoDB and the unique email index are
+ready, then starts Vite in development. Same-origin requests let the browser handle
+the session cookie. A version check against MongoDB makes logout effective across
+devices before the signed token expires. Tests generate their own database names
+and never take the development URI from the environment.

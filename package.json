@@ -1,0 +1,12 @@
+{
+  "name": "opspulse",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "dev": "npm run dev -w server",
+    "test": "npm test -w server",
+    "test:browser": "npm run test:browser -w server",
+    "verify:dev": "node scripts/verify-dev.mjs",
+    "build": "npm run build -w client"
+  }
+}
