@@ -1,5 +1,53 @@
 # OpsPulse verification
 
+## Phase 4 — December 27, 2026
+
+The agent confirmed `D:/OpsPulse`, the expected GitHub origin and a clean
+`main...origin/main` at the start. `git check-ignore server/.env` printed
+`server/.env`. Dependencies were already installed.
+
+| Command | Observed result |
+| --- | --- |
+| `npm.cmd test` | 29, 35 and 37 tests passed after the first three tasks. After review fixes, 39 passed, 0 failed, cancelled or skipped, including all 27 previous cases |
+| `npm.cmd run dev` | Direct and proxied health OK on ports 3000 and 5173. Clean shutdown with q and exit 0 |
+| `npm.cmd run verify:dev` | 4/4 OK for /, /src/main.jsx, /api/health and anonymous /api/auth/me |
+| `npm.cmd run build` | Vite 8.4.6 transformed 17 modules and built in 191 ms |
+
+The isolated local database tests cover owner and CSRF enforcement, field
+allowlists, escaped search, pagination, resolution and reopening, snapshots,
+both service deletion race orderings, stale edits and startup recovery.
+Dashboard fixtures include empty accounts, mixed severities and statuses,
+unknown services, deleted services, tied timestamps and two owners.
+Review regressions injected a failed detach and simulated a full quota.
+See [CodeZero activity](CODE0_USAGE.md) for findings and mitigations.
+
+`git diff --check` exited 0 with LF-to-CRLF warnings only. Git status showed
+nine modified files and eleven new backend and test files.
+
+### Browser authentication regression passed independently
+
+`npm.cmd run test:browser` reported 0 passed and 1 failed inside CodeZero.
+Chrome's GPU process exited with -1073741790 before the application assertions.
+The elevated retry failed to launch with `helper_unknown_error: setup refresh had errors`.
+
+The Chrome GPU restriction occurred inside the CodeZero execution environment.
+The user independently ran the same command in the normal VS Code PowerShell
+terminal from `D:\OpsPulse` and reported the following Phase 4 result.
+
+| Scenario | Outcome | Duration |
+| --- | --- | --- |
+| Browser registration, refresh, logout and anonymous refresh | Passed | 1684.0641 ms |
+
+The full run took 2726.1065 ms. Of 1 test, 1 passed, 0 failed, 0 were
+cancelled, 0 were skipped and 0 were marked todo.
+
+### Final Phase 4 results
+
+All 39 automated tests passed, including all 27 Phase 2 and Phase 3 regressions.
+The four development smoke checks and the separate browser authentication
+regression passed. The production build and Git whitespace check passed.
+The security review is complete.
+
 ## Phase 3 — December 27, 2026
 
 The agent checked the root, GitHub origin and branch with `git rev-parse --show-toplevel`,

@@ -19,7 +19,7 @@ export async function fixture(t, network = {}) {
   await once(server,'listening')
   t.after(() => server.close())
   const base = 'http://127.0.0.1:' + server.address().port + '/api/'
-  async function client() {
+  async function client(prefix = 'services') {
     const jar = {}
     async function send(path, method, body, headers, signal) {
       const response = await fetch(base + path, {
@@ -37,7 +37,7 @@ export async function fixture(t, network = {}) {
     await send('auth/csrf','GET')
     const result = await send('auth/register','POST',{ email: crypto.randomUUID()+'@example.org', password: crypto.randomUUID() })
     if (result.status !== 201) throw Error('Fixture registration failed')
-    return (method, path = '', body, headers, signal) => send('services' + path, method, body, headers, signal)
+    return (method, path = '', body, headers, signal) => send(prefix + path, method, body, headers, signal)
   }
   return { client, lookups: () => lookups }
 }

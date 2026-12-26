@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env src/index.js --dev",
     "start": "node --env-file-if-exists=.env src/index.js",
-    "test": "node --test test/auth.test.js test/services.test.js test/target.test.js test/healthCheck.test.js",
+    "test": "node --test test/auth.test.js test/services.test.js test/target.test.js test/healthCheck.test.js test/incidents.test.js test/dashboard.test.js",
     "test:browser": "node --test test/browser.test.js"
   },
   "dependencies": {

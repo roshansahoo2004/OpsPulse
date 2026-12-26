@@ -22,5 +22,6 @@ const schema = new mongoose.Schema({
 
 schema.index({ ownerId: 1, createdAt: -1, _id: -1 })
 schema.index({ ownerId: 1, status: 1 })
+schema.index({ ownerId: 1, lastCheckedAt: -1, _id: -1 })
 schema.index({ ownerId: 1, environment: 1 })
 export const Service = mongoose.model('Service', schema)

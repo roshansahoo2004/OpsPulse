@@ -1,4 +1,5 @@
 import { Service } from '../models/Service.js'
+import { deleteService } from '../services/incidentLinks.js'
 import { serviceError } from '../middleware/errors.js'
 import { resolveTarget } from '../services/resolveTarget.js'
 import { checkHealth } from '../services/healthCheck.js'
@@ -88,7 +89,7 @@ export function serviceController(run, network = {}) {
       }
     },
     async remove(req,res) {
-      found(await Service.findOneAndDelete(owned(req)))
+      await deleteService(req.user._id, req.params.id)
       res.status(204).end()
     }
   }

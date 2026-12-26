@@ -1,5 +1,33 @@
 # CodeZero activity
 
+## Phase 4 — Incident management and dashboard APIs
+
+Work item `6b302cc41b66acaa64d1d45c` ran on the existing main checkout.
+The agent recorded passing checks for the incident schema and lifecycle,
+owner-scoped CRUD and service deletion, then dashboard totals and recent lists.
+The implementation keeps local standalone MongoDB. It combines per-service
+coordination, conditional versioned edits, name snapshots and startup repair.
+No automatic incident creation or frontend changes were added.
+
+Security Reviewer inspected the working tree and raised three concerns.
+
+- **Medium.** Incident writes and storage were unbounded. The agent added a
+  per-owner mutation limit and serialized quota checks with inserts.
+- **Medium.** A failed detach could leave missing services matching a filter.
+  Lists now check the owned service and retrying deletion finishes cleanup.
+  Tests simulate an interrupted write and verify historical names survive.
+- **Low.** Dashboard counts and recent records use separate reads. The README
+  documents that concurrent changes can appear between reads. Each query
+  independently restricts data to the signed-in owner.
+
+For the final task (`5100123f`), the agent recorded 39/39 automated tests,
+4/4 smoke checks, a successful production build and a clean whitespace check.
+The Chrome GPU restriction inside CodeZero prevented the browser assertions
+from running. The user independently ran `npm.cmd run test:browser` in the
+normal VS Code PowerShell terminal from `D:\OpsPulse`. The single browser
+authentication regression passed with no failures or skips, supplying the
+final [Phase 4 verification evidence](verification.md).
+
 ## Phase 3 — Service management and manual checks
 
 Work item `6b301ec19fdaa47ee655c2a5` used the existing checkout on main.

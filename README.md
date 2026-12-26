@@ -2,6 +2,7 @@
 
 Phase 2 provides registration, sign-in, session restoration and sign-out across devices.
 Phase 3 adds a service management API and on-demand HTTP health checks.
+Phase 4 adds manual incidents and dashboard statistics for the signed-in owner.
 React and Tailwind run through Vite. Express uses Mongoose for persistence.
 
 ## Local setup
@@ -30,12 +31,14 @@ Both test suites use random loopback ports, ephemeral keys and their own
 `opspulse_test_` database. Teardown checks ownership before dropping it.
 The browser test skips when Chrome or the build is missing. Check its pass count.
 
-Phase 3 passed 27/27 automated tests, including eight Phase 2 authentication
-regressions, and 4/4 development smoke checks. The production build passed
-and all three risks identified in the security review were addressed.
-Chrome's GPU process could not start inside CodeZero. The user independently
-ran the same browser authentication test in the normal VS Code PowerShell
-terminal and it passed 1/1. See [verification](docs/verification.md).
+Phase 4 passed 39/39 automated tests, including all 27 Phase 2 and Phase 3
+regressions, and 4/4 development smoke checks. The production build and Git
+whitespace check passed, and the security review is complete.
+
+Chrome's GPU process failed inside the CodeZero execution environment.
+The user independently ran `npm.cmd run test:browser` in the normal VS Code
+PowerShell terminal. The browser authentication regression passed 1/1.
+See [verification](docs/verification.md) for the results by phase.
 
 ## Authentication
 
@@ -69,7 +72,7 @@ records both return 404. Each ID is 24 hexadecimal characters.
 | GET /api/services | Returns `{items,total,page,limit}` for this owner |
 | GET /api/services/:id | Returns `{service}` |
 | PATCH /api/services/:id | Change one or more writable fields. Returns `{service}` |
-| DELETE /api/services/:id | Returns 204. Deletes only the service, with no cascade to future incidents |
+| DELETE /api/services/:id | Returns 204 after detaching incidents. Their original service names remain available |
 | POST /api/services/:id/check | Empty body or `{}`. Checks the stored URL and returns 200 with `{service}` even when offline |
 
 Provide a trimmed `name` (1–100 characters), a public `url` (up to 2048 characters)
@@ -115,5 +118,99 @@ share two slots per owner and eight total. Lists have a separate pool of the
 same size. Database list operations and check writes each have a two-second
 driver timeout. Restarting resets the counters. Multiple instances would need
 shared coordination before relying on these limits.
+
+## Incidents
+
+Use the service API's session cookie, exact origin and CSRF header for writes.
+For example, send this JSON to `POST /api/incidents` after substituting an owned
+service ID.
+
+```json
+{
+  "serviceId": "0123456789abcdef01234567",
+  "title": "Checkout requests timing out",
+  "description": "Customers cannot complete orders.",
+  "severity": "high"
+}
+```
+
+| Method and path | Response |
+| --- | --- |
+| POST /api/incidents | 201 with `{incident}` in the open state |
+| GET /api/incidents | 200 with `{items,total,page,limit}` |
+| GET /api/incidents/:id | 200 with `{incident}` |
+| PATCH /api/incidents/:id | 200 with the updated `{incident}` |
+| DELETE /api/incidents/:id | 204 with no body |
+
+Title (1–150 characters), severity (`low`, `medium`, `high`, `critical`) and an
+existing owned service are required. Description and resolution notes allow
+up to 2000 characters each, subject to the 8 KiB JSON request limit. Only
+title, description, severity, status and resolutionNotes are editable. Ownership,
+the service association, snapshot and timestamps are server-managed.
+
+Combine `serviceId`, `status` and `severity` with `q` for literal case-insensitive
+search of title, description and the original service name. The search accepts
+up to 100 characters. Results sort by descending creation time, then descending
+ID. Pages range from 1 to 1000, with 20 records by default and a maximum of 50.
+For example, use `GET /api/incidents?status=open&severity=high&q=checkout&page=1&limit=10`.
+
+| Current state | Allowed changes |
+| --- | --- |
+| open | investigating or resolved |
+| investigating | open or resolved |
+| resolved | open |
+
+Resolve with `{"status":"resolved","resolutionNotes":"Capacity restored"}`.
+Notes are optional and editable when the resulting state is resolved. The
+server sets `resolvedAt` once per resolution. Repeated edits while resolved
+preserve that time. Reopening clears the time and retains notes for context.
+Reopen before investigating again. Invalid transitions and conflicting edits
+return 409. Reload before retrying. Invalid input returns 400, missing or
+foreign resources return 404. An incident never changes service health.
+
+Incident mutations share a limit of 60 attempts per owner per minute (429).
+The storage limit is 50,000 incidents per owner, matching 1000 pages of 50.
+Only one create per owner can proceed at once. Overlapping creates and a
+full quota return 409 with distinct error codes.
+
+### Service history and consistency
+
+The server copies the owned service name into `serviceNameSnapshot` at creation.
+Renames do not change it. Deleting a service sets related `serviceId` values
+to null and keeps incidents searchable, editable and included in counts.
+
+Standalone MongoDB is supported without transactions. A single server process
+coordinates creation and deletion by owner and service. Contention returns
+409. A completed deletion prevents new links. Removing the service and
+detaching incidents are separate writes. Reads mask missing references as
+null, and startup repair clears interrupted links in batches of 100 before
+listening. A failed deletion request can therefore leave the service already
+removed. Retry the DELETE to finish a pending detach. A service filter for
+a missing service yields no matches even before repair. Multiple writers or server instances would require shared coordination.
+
+## Dashboard
+
+`GET /api/dashboard/stats` takes no filters. All data belongs to the signed-in
+owner. The response for a new account is shown below.
+
+```json
+{
+  "services": {"total":0,"online":0,"degraded":0,"offline":0,"unknown":0},
+  "incidents": {
+    "total":0,"active":0,"resolved":0,"criticalActive":0,
+    "bySeverity":{"low":0,"medium":0,"high":0,"critical":0},
+    "byStatus":{"open":0,"investigating":0,"resolved":0}
+  },
+  "recentIncidents":[],
+  "recentlyCheckedServices":[]
+}
+```
+
+Active includes open and investigating. Recent lists contain at most five
+records each, newest first by creation time or last check time, with descending
+ID breaking ties. Never-checked services count as unknown and stay out of the
+recent checks list. Separate reads can observe concurrent updates at different
+times. Dashboard and incident list reads each allow 60 requests per owner per
+minute and use separate capacity limits.
 
 See [verification](docs/verification.md) and [CodeZero activity](docs/CODE0_USAGE.md).
