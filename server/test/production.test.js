@@ -74,6 +74,7 @@ test('production serves the Vite entry and assets with distinct HTML, API and mi
   const base = await listen(t, createApp(config(false, env), dist))
   const html = { headers: { accept: 'text/html' } }
   const page = await fetch(base + '/', html)
+  assert.equal(page.headers.get('referrer-policy'), 'same-origin')
   assert.match(page.headers.get('content-type'), /text\/html/)
   const entry = await page.text()
   assert.match(entry, /id="root"/)
@@ -119,7 +120,12 @@ test('production enforces exact origin and CSRF and sets secure cookies behind T
     method: 'POST', headers: { ...headers, ...overrides },
     body: JSON.stringify({ email: 'deploy@example.org', password: randomBytes(20).toString('hex') })
   })
-  for (const override of [{ origin: env.CLIENT_ORIGIN + '.invalid' }, { origin: '' }, { 'x-csrf-token': '' }]) {
+  for (const override of [
+  { origin: env.CLIENT_ORIGIN + '.invalid' },
+  { origin: '' },
+  { origin: 'null' },
+  { 'x-csrf-token': '' }
+]) {
     assert.equal((await register(override)).status, 403)
   }
   const response = await register({ 'x-forwarded-proto': 'https' })

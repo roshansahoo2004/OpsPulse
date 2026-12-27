@@ -25,7 +25,9 @@ export function createApp(options, dist = clientDir) {
     // Only the immediate ingress may supply the rightmost forwarded address.
     app.set('trust proxy', (address, hop = 0) => hop === 0 && trustedPeer(address))
   }
-  app.use(helmet(options.production ? {} : { strictTransportSecurity: false }))
+  app.use(helmet(options.production
+  ? { referrerPolicy: { policy: 'same-origin' } }
+  : { strictTransportSecurity: false }))
   app.use(cookieParser())
   app.use(express.json({ limit: '8kb' }))
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
