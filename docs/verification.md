@@ -1,5 +1,73 @@
 # OpsPulse verification
 
+## Phase 7 — deployment preparation
+
+The user independently ran the following in normal VS Code PowerShell after
+the sandbox could not confirm the live ref.
+
+```text
+git ls-remote https://github.com/roshansahoo2004/opspulse.git refs/heads/main
+675f8595b8f097f3a299e8f26b630b12e0496d3a refs/heads/main
+```
+
+Before Phase 7 edits, `git status --short --branch` showed only
+`## main...origin/main`. Both lines of `git rev-parse HEAD origin/main`
+matched that SHA. This resolves the baseline synchronization check.
+The deployment revision must be checked separately after publication.
+
+### Phase 7 local verification
+
+| Command | Observed in the Windows checkout |
+| --- | --- |
+| `npm.cmd run build` | Vite 8.4.6, 35 modules, 126 ms. CSS 15.71 kB (4.50 kB gzip), JS 242.11 kB (76.25 kB gzip) |
+| `npm.cmd test` | Intermediate runs passed 41/41 and 43/43. Final run passed **44/44** in 7051.0468 ms, zero failed, cancelled, skipped or todo |
+| `npm.cmd run dev` | Direct and Vite-proxied health OK on ports 3000 and 5173. Entering `q` stopped both with exit 0 |
+| `npm.cmd run verify:dev` | 4/4 OK for `/`, `/src/main.jsx`, `/api/health` and `/api/auth/me` |
+| `npm.cmd run test:browser` | **1 passed, 1 failed**, zero cancelled, skipped or todo, 1920.4927 ms. Routing regression passed in 0.8092 ms. Integrated Chrome case failed in 1321.2484 ms |
+| `git diff --check` | Exit 0 on tracked edits. Git reported LF to CRLF conversion warnings |
+
+The original 39 cases still cover owner isolation, authentication, validation,
+incident history, dashboard consistency, DNS policy and pinned HTTP checks.
+Five production cases in [production.test.js](../server/test/production.test.js)
+exercise configuration and host binding settings, sanitized startup rejection
+with a missing secret or invalid MongoDB port, the built Vite entry and MIME
+types, HTML fallback and API boundaries, exact origin and CSRF checks, cookie
+attributes and the 30-attempt quota with simulated forwarded addresses.
+The tests use local HTTP and isolated MongoDB data. The development stop
+exercised the shutdown function. Hosted SIGTERM, TLS termination, proxy
+attribution, Atlas access and persistence remain unverified.
+
+Chrome repeatedly exited with GPU code `-1073741790` and reported
+`GPU process isn't usable`. The external launcher failed during setup
+refresh before a second run could start. The Phase 6 pass is historical.
+With local MongoDB running and Chrome installed, run in normal VS Code
+PowerShell outside the sandbox on this revision.
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+### Task 4 independent verification
+
+The subsequent sandbox run passed navigation but Chrome again failed at GPU
+startup. The user then ran the commands above in normal VS Code PowerShell
+outside the sandbox and reported these results.
+
+| Check | Independent result |
+| --- | --- |
+| Production build | Passed, 35 modules in 140 ms |
+| Navigation regression | Passed in 0.8022 ms |
+| Integrated browser regression | Passed in 4253.0323 ms |
+| Browser suite | 2/2 passed in 4879.958 ms, 0 failed, 0 cancelled, 0 skipped, 0 todo |
+
+This resolves the local browser blocker. Together with the previous 44/44
+backend tests, 4/4 smoke checks and clean whitespace check, this completes
+Task 4's local regression work. [Hosted security checks](deployment.md#hosted-verification)
+remain pending, including HTTPS cookies, CSRF, proxy attribution, rate
+limits, owner isolation, outbound restrictions and Atlas persistence.
+
 ## Phase 4 — December 27, 2026
 
 The agent confirmed `D:/OpsPulse`, the expected GitHub origin and a clean

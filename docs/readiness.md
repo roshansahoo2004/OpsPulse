@@ -3,7 +3,8 @@
 **Phase 6 verification complete.** Independent audits, build and browser
 checks passed. All nine screenshots are integrated locally and the screenshot
 privacy review is complete. The repository is ready for final user sign-off.
-Production deployment has not started.
+Phase 7 local regression testing is complete. Task 4 remains open for
+hosted security verification.
 
 ## Review against the Frigga Cloud Labs rubric
 
@@ -35,13 +36,24 @@ Weights are supplied assessment criteria. They are not awarded marks.
 - [x] Permanently covered the account email in eight genuine screenshots.
   The mobile drawer required no edit. [Privacy verification](verification.md#screenshot-privacy-verification)
   confirmed unchanged dimensions and no visible credentials.
-- [ ] Review the local documentation diff and publish only after user sign-off.
+- [x] The user published Phase 6. Live GitHub main matched the clean local
+  baseline at `675f859` before Phase 7 edits.
 
-## Before a future deployment
+## Phase 7 release gates
 
-Choose hosting and a dedicated database, inject a high-entropy server-only
-secret, configure the exact HTTPS origin and same-origin API proxy, restrict
-outbound traffic and verify cookies, backups and recovery. Keep one server
-process until rate limits and write coordination are shared. Recheck health
-and session behavior in the target environment. Manual observations provide
-no continuous availability history.
+- [x] [Local checks](verification.md#phase-7-local-verification) passed for the
+  Vite build, 39 existing and five production backend tests, development
+  smoke checks and tracked whitespace.
+- [x] [Independent VS Code PowerShell verification](verification.md#task-4-independent-verification)
+  passed the production build (35 modules in 140 ms), navigation (0.8022 ms)
+  and integrated browser regression (4253.0323 ms). Browser total 2/2 passed
+  in 4879.958 ms, 0 failed, 0 cancelled, 0 skipped, 0 todo.
+- [ ] Review and publish the tested changes. Verify public repository access
+  and match the deployed revision to the intended GitHub commit.
+- [ ] Complete the [Atlas and Render setup](deployment.md) with one server
+  process. Verify database access, backups, recovery and network restrictions.
+- [ ] Record [live HTTPS results](deployment.md#hosted-verification), including
+  session security, proxy attribution, owner isolation and persistence.
+- [ ] Add the verified public URL to the README, review setup, screenshots,
+  five CodeZero cases and testing evidence against the rubric, then prepare
+  the repository and application links for the user's submission.

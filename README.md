@@ -171,11 +171,17 @@ Passwords must be 10–128 characters and are stored as salted scrypt hashes.
 Registration reports duplicates with HTTP 409, which can disclose account existence.
 Login and registration share a process-local limit of 30 attempts per IP per 15 minutes.
 
-Production requires `NODE_ENV=production`, an explicit MongoDB URI with a dedicated
-database name, an HTTPS `CLIENT_ORIGIN` and a high-entropy `JWT_SECRET` of at least
-32 bytes. Keep secrets server-side. Serve the built client and proxy `/api` under
-one HTTPS origin. The proxy must run on loopback and overwrite forwarded IP headers.
-Production cookies require HTTPS. The Vite dev server is for local use only.
+## Production deployment
+
+Follow the [Atlas and Render guide](docs/deployment.md) for a single Node web
+service. Build at the repository root with `npm ci --include=dev && npm run build`
+and start with `npm start -w server`. Express serves `client/dist` and `/api`
+on one HTTPS origin behind Render. Use `/api/health` for liveness.
+
+Production requires `NODE_ENV=production`, a dedicated database in `MONGO_URI`,
+the exact HTTPS `CLIENT_ORIGIN` and a private random `JWT_SECRET` of at least
+32 bytes. Production cookies require HTTPS. Never expose secrets to Vite.
+Hosted verification is pending.
 
 ## Service management
 
