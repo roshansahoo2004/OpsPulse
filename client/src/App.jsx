@@ -1,73 +1,63 @@
-import { useEffect, useState } from 'react'
-import { currentUser, submit } from './api.js'
+import Shell from './components/Shell.jsx'
+import { useEffect, useRef, useState } from 'react'
+import { currentUser, resetSession, submit } from './api.js'
+import Auth from './pages/Auth.jsx'
 
 export default function App() {
   const [user, setUser] = useState(null)
-  const [register, setRegister] = useState(false)
-  const [busy, setBusy] = useState(true)
+  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [restore, setRestore] = useState('loading')
+  const pending = useRef(false)
 
   useEffect(() => {
-    currentUser().then(data => setUser(data.user))
-      .catch(() => setError('Could not check your session. Please reload.'))
-      .finally(() => setBusy(false))
+    function expire() {
+      resetSession()
+      setRestore('ready')
+      setUser(null)
+      setError('Session expired. Sign in again.')
+    }
+    window.addEventListener('session-expired', expire)
+    return () => window.removeEventListener('session-expired', expire)
   }, [])
 
-  async function handleSubmit(event) {
+  useEffect(() => {
+    if (restore !== 'loading') return
+    let active = true
+    currentUser().then(data => {
+      if (!active) return
+      resetSession(data.user)
+      setUser(data.user)
+      setRestore('ready')
+    }, () => active && setRestore('failed'))
+    return () => { active = false }
+  }, [restore])
+
+  async function handleSubmit(event, register) {
     event.preventDefault()
-    if (busy) return
+    if (pending.current) return
+    pending.current = true
     setBusy(true)
     setError('')
     try {
       const path = user ? 'logout' : register ? 'register' : 'login'
-      const data = await submit(path, Object.fromEntries(new FormData(event.currentTarget)))
-      setUser(data.user)
-      setRegister(false)
+      const data = await submit(path, user ? {} : Object.fromEntries(new FormData(event.currentTarget)))
+      resetSession(data?.user, true)
+      setUser(data?.user ?? null)
     } catch (err) {
-      if (err.status === 401) setUser(null)
-      setError(err.status ? err.message : 'Could not reach OpsPulse. Please try again.')
+      if (err.name !== 'AbortError' && !(user && err.status === 401)) {
+        setError(user ? 'Sign out unconfirmed. Please try again.' : err.message)
+      }
     } finally {
+      pending.current = false
       setBusy(false)
     }
   }
 
-  const title = user ? 'Signed in' : register ? 'Create account' : 'Sign in'
-  const input = 'mt-2 w-full rounded-lg border border-slate-300 p-3 focus:outline-teal-700'
-  return (
-    <main className="grid min-h-dvh place-items-center bg-slate-100 p-5 text-slate-900">
-      <section className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm">
-        <div className="flex items-center gap-2 font-bold text-teal-800">
-          <svg aria-hidden="true" className="size-8 rounded-lg bg-teal-800 p-1" viewBox="0 0 24 24">
-            <path d="M1 12h5l4-9 4 18 4-9h5" fill="none" stroke="white" strokeWidth="2"/>
-          </svg>
-          OpsPulse
-        </div>
-        <h1 className="my-6 text-2xl font-semibold">{title}</h1>
-        <form onSubmit={handleSubmit}>
-          <fieldset disabled={busy} className="space-y-5 text-sm font-medium">
-            {user ? <p className="break-all">{user.email}</p> : <>
-              <label className="block">Email
-                <input className={input} name="email" type="email" autoComplete="email"
-                  maxLength={254} required />
-              </label>
-              <label className="block">Password
-                <input className={input} name="password" type="password" required
-                  autoComplete={register ? 'new-password' : 'current-password'}
-                  minLength={10} maxLength={128} />
-                {register && <span className="text-xs text-slate-600">Use 10–128 characters.</span>}
-              </label>
-            </>}
-            {error && <p role="alert" className="text-red-700">{error}</p>}
-            <button className="w-full rounded-lg bg-teal-800 p-3 text-white hover:bg-teal-900 disabled:opacity-60">
-              {busy ? 'Please wait…' : user ? 'Sign out on all devices' : title}
-            </button>
-            {!user && <button className="w-full text-teal-800 hover:underline" type="button"
-              onClick={() => { setRegister(!register); setError('') }}>
-              {register ? 'Already registered? Sign in' : 'Create account'}
-            </button>}
-          </fieldset>
-        </form>
-      </section>
-    </main>
-  )
+  if (restore === 'loading') return <main role="status">Checking session…</main>
+  if (restore === 'failed') return <main>Could not check your session.
+    <button onClick={() => setRestore('loading')}>Retry</button></main>
+  if (user) return <Shell user={user} busy={busy} error={error} logout={handleSubmit} />
+  return <Auth busy={busy} error={error} handleSubmit={handleSubmit}
+    clearError={() => setError('')} />
 }

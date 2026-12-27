@@ -167,3 +167,269 @@ result above came from the user's manual run outside that environment.
 ## Scope
 
 No live production deployment or complete dependency advisory audit was verified.
+
+## Phase 5 — initial authentication build
+
+Independent VS Code PowerShell run outside CodeZero, reported by the user on 2026-12-27.
+`npm.cmd run test:browser` passed registration, refresh, logout and anonymous refresh
+in one test (1 passed, 0 failed, cancelled or skipped). Test 1024.2032 ms,
+total 1636.9623 ms. The production build passed. Sandbox Chrome had terminated
+with a GPU process failure. This evidence predates the expanded scenarios.
+
+### Expanded authentication checks
+
+The updated build passed. `npm.cmd test` passed 39/39 with zero skips.
+`npm.cmd run verify:dev` returned OK for all four routes. The expanded browser
+test adds password visibility, required fields, login and a simulated protected
+401 on logout. Both Chrome and a temporary Edge diagnostic run terminated
+with GPU process errors before verification. The harness still targets Chrome.
+Run in normal Windows PowerShell and check for one pass and zero skips.
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+## Phase 5 — Task 1 verified
+
+Independent verification in normal VS Code PowerShell outside CodeZero on 2026-12-27.
+After `Set-Location D:\OpsPulse`, `npm.cmd run build` succeeded with Vite v8.4.6,
+18 modules transformed in 123 ms. `npm.cmd run test:browser` passed registration,
+refresh, logout, anonymous refresh, login, validation and expiry. Tests 1,
+passed 1, failed 0, cancelled 0, skipped 0, todo 0. Test duration 1649.1053 ms.
+Total execution duration 2280.0017 ms. This resolves the Task 1 browser blocker.
+
+## Phase 5 — integrated workspace verification
+
+- `npm.cmd test` passed 39/39 backend tests, zero failed, cancelled or skipped.
+- `npm.cmd run build` passed with Vite 8.4.6, 34 modules, 129 ms.
+- `npm.cmd run dev` started Express and Vite. `npm.cmd run verify:dev`
+  passed all four checks for /, /src/main.jsx, /api/health and /api/auth/me.
+  Both servers stopped with q.
+- `npm.cmd run test:browser` exited 1 in the sandbox. Chrome's GPU process
+  exited with -1073741790. No integrated browser pass was observed.
+  The earlier independent authentication result covers only the Task 1 build.
+
+### Verification procedure
+
+See the final dark-theme results below for the latest verification status.
+
+With MongoDB running, use normal VS Code PowerShell outside the sandbox.
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+Expect two passes with zero skips, one routing test and one integrated browser
+test. The browser steps include authentication,
+drawer focus and cancellation, navigation history, service editing, check
+locking and failure feedback, filters and pagination, explicit reporting,
+incident transitions and history, dashboard reconciliation, simulated
+cross-tab notification and overflow checks at 360, 768 and 1440 CSS pixels.
+The harness uses an isolated database and fake DNS and HTTP responses.
+
+For manual checks run `npm.cmd run dev` and open http://127.0.0.1:5173.
+At each width inspect login, registration, dashboard, service and incident
+lists, forms, details and confirmations. At mobile widths check the drawer.
+Use long names and URLs. Check wrapping, contrast, touch target spacing,
+keyboard order, visible focus, Escape, return focus and screen reader
+announcements for loading, errors and saves. In two tabs verify that signing
+out clears the other workspace. Stop with q. Record results before signoff.
+
+### Task 6 — mobile drawer focus regression (2026-12-27)
+
+Independent VS Code PowerShell run before the fix, outside CodeZero
+
+- `npm.cmd run build` passed with Vite v8.4.6, 34 modules transformed in 136 ms.
+- `npm.cmd run test:browser` ran 1 test, 0 passed, 1 failed, 0 skipped.
+  Test duration 6329.5947 ms, total 6956.0978 ms.
+- Chrome executed the scenario. The outer assertion at
+  `server/test/browser.test.js:64:10` reported
+  `AssertionError [ERR_ASSERTION]: <output>drawer focus</output>`
+  (actual false, expected true, operator ==). This was a real assertion failure.
+
+The scenario switched from 1440 to 360 and immediately focused and clicked
+Menu. It checked only `dialog[open] button:focus`. That assumption conflated
+iframe layout readiness, modal opening and CSS document focus. The original
+output did not record the active element, so the exact runtime cause remains
+unconfirmed. The previous drawer also lacked explicit handling for a disappearing
+mobile trigger, keyboard boundaries and navigation focus.
+
+The revised scenario waits for viewport and trigger readiness, requires a
+native modal and checks the visible Close button against the iframe's
+activeElement, plus :focus when the document is focused. It checks Tab in
+both directions, background inertness, tablet resizing, native requestClose
+cancellation, trigger restoration, desktop dismissal and navigation history.
+Failures now include the viewport and focus state. The drawer uses explicit
+trigger and Close references and focuses the page heading on navigation or
+when switching to desktop.
+
+Post-change sandbox results
+
+- `npm.cmd run build` passed with Vite v8.4.6, 34 modules in 127 ms.
+- `npm.cmd test` passed 39/39, 0 failed, cancelled, skipped or todo.
+- `npm.cmd run test:browser` exited 1. Chrome's GPU process exited with
+  -1073741790 before a scenario result. This separate failure leaves the fix unverified.
+
+Repeat the independent build and browser commands above. At 360 and 768 px,
+open Menu with the keyboard, verify Close receives focus and Tab and Shift+Tab
+cycle through the drawer. Press physical Escape and verify focus returns to
+Menu. Reopen, navigate and use Back. Check focus on each destination heading.
+Resize the open drawer from 360 to 768 and then 1440. It should stay open on
+tablet and close with heading focus on desktop. Complete the other manual
+checks above before closing Task 6.
+
+### Task 6 — second independent drawer failure (2026-12-27)
+
+Normal VS Code PowerShell outside CodeZero ran the first focus revision.
+Vite v8.4.6 built 34 modules in 138 ms. The browser test ran 1 case with
+0 passed and 1 failed. Test duration was 6365.6691 ms and total duration
+was 6998.007 ms. The assertion at `server/test/browser.test.js:64:10` reported
+
+```text
+AssertionError [ERR_ASSERTION]:
+<output>drawer modal open width=360 modal=false active=H1 inside=false hasFocus=true cssFocus=true</output>
+```
+
+**Confirmed findings.** The iframe was focused and H1 was active at timeout.
+The scenario had already verified the visible Menu trigger and its focus.
+The login landing page at / and #dashboard both render Dashboard. The old
+scenario assigned #dashboard, then waited on metrics that could already
+be present. It could proceed to Menu before the queued hashchange ran.
+The shell treated every hashchange as navigation, even for the same page.
+That path set the heading focus flag, closed the drawer and replaced the
+route object. After dialog cleanup, the shell layout effect focused H1.
+
+**Unconfirmed timing.** A late Dashboard event explains the observed H1.
+The timeout snapshot cannot prove which opening failed or whether showModal
+ran before dismissal. The resize path also targets H1, but only when the
+mobile query is false. Both CSS and matchMedia use max-width 959px, and
+the observed width was 360. The entry point does not wrap App in StrictMode.
+The outer harness reads the result from the same-origin iframe scenario.
+
+**Revision.** The shell ignores obsolete events and equivalent destinations
+before changing drawer state or heading focus. Explicitly choosing the current
+page still dismisses the drawer. A Node test covers the routing decision.
+The browser case deliberately queues #dashboard during the first opening,
+waits for delivery and requires the same native modal and focused Close
+button to survive. It also checks current-page selection. Failure output
+identifies the opening and records focus, hash, close and breakpoint events.
+
+**Post-change results.** Vite v8.4.6 built 35 modules in 133 ms.
+`npm.cmd test` passed 39/39, no failures, cancellations or skips.
+`npm.cmd run verify:dev` passed all four checks with both servers running.
+The servers stopped with q. `npm.cmd run test:browser` exited 1 with
+2 tests, 1 passed, 1 failed, 0 skipped, total 1354.4531 ms. The Node
+routing case passed. Chrome failed during sandbox GPU startup (-1073741790)
+before the integrated scenario produced a result. The outside-sandbox
+launcher failed during setup, so it supplied no independent result.
+
+
+### Task 6 — independent navigation regression passed (2026-12-27)
+
+The user ran the following commands in normal VS Code PowerShell outside
+the CodeZero sandbox after the navigation fix.
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+Vite v8.4.6 transformed 35 modules. The production build passed in 146 ms.
+
+| Test | Result | Duration |
+| --- | --- | --- |
+| Shell ignores queued Dashboard aliases and obsolete events but handles real destinations | Passed | 0.856 ms |
+| Browser authentication, navigation, services, incidents, dashboard and responsive layouts | Passed | 4236.2503 ms |
+
+Total tests 2, passed 2, failed 0, cancelled 0, skipped 0, todo 0.
+Total duration 4889.0494 ms.
+
+The integrated scenario delivered the queued Dashboard alias during drawer
+opening. The native modal stayed open with focus on Close. Explicit page
+selection and history navigation still worked. Both earlier independent
+failures remain documented above. Task 6 stays open only for manual visual
+and accessibility verification.
+
+Include choosing Dashboard while already there in the manual checks.
+The drawer should close and focus should move to the page heading.
+
+### Task 6 — dark theme revision
+
+The earlier independent 2/2 pass predates this styling change. Manual review
+found pale inactive navigation links on a white drawer. A shared dialog rule
+overrode the navigation background. The compiled CSS now excludes the drawer
+from generic modal surfaces and gives both navigation surfaces #111827.
+Labels and SVG icons share the same foreground through currentColor.
+
+Calculated WCAG contrast ratios from the CSS colors
+
+| Pair | Ratio |
+| --- | --- |
+| Inactive navigation text and icons on drawer | 13.16:1 |
+| White text and icons on purple action | 5.25:1 |
+| Primary text on panels | 15.76:1 |
+| Secondary text on elevated surfaces | 5.71:1 |
+| Badge text on tinted backgrounds | 5.44:1 to 8.29:1 |
+| Chart bars against track, minimum | 4.60:1 |
+| Control border against elevated surface | 3.80:1 |
+| Focus outline against purple / elevated surface | 3.47:1 / 9.67:1 |
+
+These calculations cover selected color pairs. They do not establish rendered
+layout or complete accessibility conformance.
+
+- `npm.cmd run build` passed with Vite v8.4.6, 35 modules in 206 ms.
+- `npm.cmd test` passed 39/39 backend tests with no skips.
+- A new `npm.cmd run dev` instance failed to start. The existing local server
+  responded successfully to all four `npm.cmd run verify:dev` checks.
+- `npm.cmd run test:browser` exited 1. Routing passed. The browser case failed
+  during Chrome GPU startup (-1073741790). Total 2, passed 1, failed 1,
+  skipped 0. The external launcher also failed during setup.
+
+At this point Task 6 awaited independent and manual checks for the dark build.
+At 360 and 768 CSS pixels check inactive Services and Incidents links and
+icons in the open drawer. At 1440 check the sidebar. At all three widths
+check authentication, tables or cards, charts, native selects, dialogs,
+alerts, hover and keyboard focus using the manual checklist above.
+
+## Phase 5 final verification — dark theme (2026-12-27)
+
+### Independent automated results
+
+The user ran `npm.cmd run test:browser` in normal VS Code PowerShell outside
+the CodeZero sandbox against the dark theme.
+
+| Test | Result | Duration |
+| --- | --- | --- |
+| Shell ignores queued Dashboard aliases and obsolete events but handles real destinations | Passed | 1.2324 ms |
+| Browser authentication, navigation, services, incidents, dashboard and responsive layouts | Passed | 5226.0743 ms |
+
+Total tests 2, passed 2, failed 0, cancelled 0, skipped 0, todo 0.
+Total duration 6388.881 ms. The integrated case includes overflow checks
+at 360, 768 and 1440 CSS pixels and the queued Dashboard alias regression.
+
+### User-reported manual verification
+
+The user marked the final checklist complete for login and registration,
+Services and Incidents, creation and reporting modals, mobile dashboard
+and drawer visibility, tablet layout, keyboard focus and Escape, cross-tab
+logout and incident reopening. The user found the dark dashboard satisfactory.
+
+The shared dark palette covers forms, tables, charts, feedback and dialogs.
+Excluding the drawer from the generic dialog background keeps inactive links
+and icons on the same dark surface as the sidebar. Previous contrast figures
+are calculated CSS pairs. No separate screen-reader result or full WCAG
+assessment was reported.
+
+### Final local checks
+
+- `npm.cmd run build` passed with Vite v8.4.6, 35 modules in 257 ms.
+- `npm.cmd test` passed 39/39 with zero failures, cancellations, skips or todo.
+- The initial smoke probe found port 5173 offline. After `npm.cmd run dev`,
+  `npm.cmd run verify:dev` passed 4/4 for /, /src/main.jsx, /api/health and
+  /api/auth/me. Both servers stopped cleanly with q.
+- `git diff --check` and a separate trailing whitespace scan of client/src passed.

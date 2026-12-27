@@ -5,6 +5,30 @@ Phase 3 adds a service management API and on-demand HTTP health checks.
 Phase 4 adds manual incidents and dashboard statistics for the signed-in owner.
 React and Tailwind run through Vite. Express uses Mongoose for persistence.
 
+## Phase 5 workspace
+
+Sign in and use the sidebar or mobile Menu. The Dashboard loads current
+owner totals and the five most recent checks and incidents. Refresh to
+retrieve changes made elsewhere. There is no background polling.
+
+1. In Services, choose Add service and enter a public HTTP(S) URL without
+   credentials or secrets. Select Check now for a manual observation.
+   Select a name for details, editing and deletion.
+2. Use Report Incident on a degraded or offline service to preselect it,
+   or start from Dashboard or Incidents and search the service picker.
+   Only Save creates an incident. Cancel leaves the service unchanged.
+3. Open an incident by title to edit its status. Resolve with optional
+   notes. Reopen a resolved incident before moving it to investigating.
+   Deleting a service preserves incident history and its original name.
+4. Search and combine filters, then use Previous or Next. For a conflict,
+   reload the latest record before editing again. Sign out on all devices
+   ends the session. A session change in another tab clears the workspace.
+
+The workspace uses a dark theme throughout. The mobile drawer shares the
+sidebar background so inactive navigation labels and icons stay readable.
+See [Phase 5 verification](docs/verification.md#phase-5-final-verification--dark-theme-2026-12-27)
+for the final automated results and user-reported manual checks.
+
 ## Local setup
 
 Use Node 24, npm and MongoDB listening on `127.0.0.1:27017`. Run commands
