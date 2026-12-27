@@ -17,6 +17,22 @@ passed in one case. The later expanded case also passed login and expiry.
 Evidence in `server/src/routes/auth.js`, `server/src/middleware/auth.js`,
 `server/src/middleware/csrf.js` and the eight cases in `server/test/auth.test.js`.
 
+**Production follow-up.** Registration failed in a fresh private window
+after the browser requested a CSRF token. CodeZero traced the refresh message to
+`protect()` and reproduced Helmet's `no-referrer` header locally. Under
+the [Fetch rules](https://fetch.spec.whatwg.org/#append-a-request-origin-header),
+the client's same-origin mode can then send a null Origin on POST.
+The original live request headers were unavailable. The API tests set
+Origin manually and the browser harness used development settings.
+
+CodeZero tested a policy change in memory. The operator applied it in
+`fa73d07`, setting production Helmet to `same-origin` and adding
+[regression assertions](../server/test/production.test.js) for the page
+header and null-origin denial. Exact origin, signed CSRF and secure
+cookies stayed in place. The operator confirmed registration worked,
+invalid origins still returned 403 and valid CSRF with invalid input
+reached field validation (400). See [live evidence](verification.md#phase-7-results).
+
 ## 2. Check a service without trusting its hostname
 
 **Objective.** Prevent manual checks from reaching private destinations.

@@ -1,5 +1,10 @@
 # OpsPulse
 
+**[Open OpsPulse on Render](https://opspulse-i4o6.onrender.com)** · [GitHub repository](https://github.com/roshansahoo2004/OpsPulse)
+
+The Render Free service can take about a minute to wake after 15 minutes
+of inactivity. Allow the first page to load before trying again.
+
 OpsPulse is a cloud service and incident management workspace built for the
 Frigga Cloud Labs Software Developer Intern assessment. It helps an operator
 answer three questions in one place. Which endpoints did I check, what did
@@ -107,11 +112,9 @@ The browser test skips when Chrome or the build is missing. Check its pass count
 Run smoke checks in a second terminal while development is running.
 `npm.cmd run build` produces static assets only. It does not deploy the app.
 
-Phase 6 passed 39/39 backend tests and 4/4 development smoke checks.
-The independent Windows run passed the production build and both routing
-and browser tests with no skips. Both full and production-only npm audits
-reported zero vulnerabilities. See [verification history](docs/verification.md)
-for the separate sandbox and independent runs.
+Phase 7 passed 44/44 local backend tests on `fa73d07`, including five
+production cases. See the [verification log](docs/verification.md) for
+earlier local and Windows browser results.
 
 ## Screenshots
 
@@ -155,8 +158,8 @@ Paths below are relative to `/api`.
 - Only the last check is stored. Status can age and does not measure uptime.
 - In-memory limits and service deletion coordination assume one server process.
 - Separate dashboard queries can reflect concurrent changes at different times.
-- Production hosting, HTTPS, network egress policy and database provisioning
-  remain deployment work.
+- Render Free can sleep between visits. Hosted network restrictions and
+  recovery procedures still need operator confirmation.
 
 ## Authentication
 
@@ -181,7 +184,16 @@ on one HTTPS origin behind Render. Use `/api/health` for liveness.
 Production requires `NODE_ENV=production`, a dedicated database in `MONGO_URI`,
 the exact HTTPS `CLIENT_ORIGIN` and a private random `JWT_SECRET` of at least
 32 bytes. Production cookies require HTTPS. Never expose secrets to Vite.
-Hosted verification is pending.
+The deployed app uses MongoDB Atlas. See the [release checklist](docs/readiness.md#phase-7-release-gates)
+for outstanding security checks.
+
+The operator reported successful registration, login, refresh, logout,
+re-login, service creation, manual checks, incident resolution and reopening,
+mobile navigation, data persistence and cross-account UI isolation.
+Google Homepage was online (135 ms), JSONPlaceholder API online (55 ms)
+and Payment Gateway Demo offline (209 ms). The dashboard showed three
+services, two online and one offline, with one resolved incident, zero
+active incidents and zero critical active incidents.
 
 ## Service management
 

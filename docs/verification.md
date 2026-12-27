@@ -1,5 +1,57 @@
 # OpsPulse verification
 
+## Phase 7 results
+
+**December 28, 2026** · [Live app](https://opspulse-i4o6.onrender.com) · [GitHub](https://github.com/roshansahoo2004/OpsPulse)
+
+The operator verified `fa73d07` locally, on GitHub and on Render.
+CodeZero checked local HEAD and the cached upstream reference. The
+following results supersede the earlier preparation notes.
+
+### Independent terminal results supplied by the operator
+
+| Check | Outcome |
+| --- | --- |
+| Production build | 35 modules in 158 ms |
+| Backend and browser | 44/44 backend (39 baseline, 5 production) and 2/2 browser. Zero failures, cancellations or skips |
+| `git diff --check` | Passed |
+| HTTPS page and health | Both 200. Page served `Referrer-Policy: same-origin` |
+| Registration CSRF | Missing token, foreign origin and null origin each returned 403. Valid origin and token with invalid input returned 400 |
+
+CodeZero separately ran the local backend suite (44/44) and development
+smoke checks (4/4 with Vite's native config loader). The hosted results
+above came from the operator.
+
+### Browser and API checks reported by the operator
+
+The browser, CSRF and authenticated session cookies all had Secure,
+HttpOnly, SameSite=Lax and Path=/. Host-only scope was confirmed for
+browser and CSRF. A cross-account service request returned `NOT_FOUND`.
+The operator verified incident API isolation without supplying a response
+code. No cookie values or account identifiers are recorded.
+
+Registration, login, refresh, logout, re-login, persistence, mobile
+navigation and account separation worked. The operator created services,
+ran manual checks and created, resolved and reopened an incident.
+
+| Manual observation | Status | Time |
+| --- | --- | ---: |
+| Google Homepage | Online | 135 ms |
+| JSONPlaceholder API | Online | 55 ms |
+| Payment Gateway Demo | Offline | 209 ms |
+
+The final dashboard reconciled 3 services (2 online, 1 offline) and
+1 incident (0 active, 1 resolved, 0 critical active).
+
+### Screenshot evidence and limits
+
+The [nine privacy-reviewed gallery images](screenshots/README.md) document the
+earlier UI. They do not establish hosted headers or current counts.
+No new screenshots were added. [Atlas access](deployment.md#current-deployment)
+remains broad. Hosted proxy attribution, quota separation, recovery,
+service editing and deletion with history, investigation status and demo
+cleanup were not independently confirmed. CodeZero changed no live data.
+
 ## Phase 7 — deployment preparation
 
 The user independently ran the following in normal VS Code PowerShell after
@@ -64,9 +116,8 @@ outside the sandbox and reported these results.
 
 This resolves the local browser blocker. Together with the previous 44/44
 backend tests, 4/4 smoke checks and clean whitespace check, this completes
-Task 4's local regression work. [Hosted security checks](deployment.md#hosted-verification)
-remain pending, including HTTPS cookies, CSRF, proxy attribution, rate
-limits, owner isolation, outbound restrictions and Atlas persistence.
+Task 4's local regression work. Hosted checks were pending at that point.
+See [Phase 7 results](#phase-7-results) for the later deployment evidence.
 
 ## Phase 4 — December 27, 2026
 

@@ -1,5 +1,29 @@
 # OpsPulse deployment
 
+## Current deployment
+
+[OpsPulse](https://opspulse-i4o6.onrender.com) runs on Render Free with
+MongoDB Atlas. The operator matched revision `fa73d07` to GitHub and the
+local checkout. Use `CLIENT_ORIGIN=https://opspulse-i4o6.onrender.com`.
+[Render Free](https://render.com/docs/free) can sleep after 15 idle minutes.
+Allow about a minute for the first request to wake the service.
+
+**Atlas network restriction failed.** The operator confirmed active
+Render ranges `74.220.48.0/24` and `74.220.56.0/24`. The shared Atlas
+project also permits `0.0.0.0/0`, so any IPv4 source can attempt a
+connection. The operator retained this entry because other applications
+may depend on it. The dedicated user has only `readWrite` on
+`opspulse_prod`. This limits database privileges but leaves network
+access broad. Backup and recovery availability remain unverified.
+
+The [project access list](https://www.mongodb.com/docs/atlas/security/ip-access-list/)
+affects all clusters in the project. Coordinate with other owners before
+changing it or move OpsPulse to a dedicated project. The steps below
+describe a new deployment. See [live results](verification.md#phase-7-results)
+for the actual checks.
+
+## Setup prerequisites
+
 Use one Render Node web service and a dedicated MongoDB Atlas database.
 The service owner performs the account steps. Check availability, costs
 and backup options first. Stop if setup would incur charges. Keep all
