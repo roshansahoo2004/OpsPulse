@@ -1,11 +1,19 @@
 # OpsPulse
 
-Phase 2 provides registration, sign-in, session restoration and sign-out across devices.
-Phase 3 adds a service management API and on-demand HTTP health checks.
-Phase 4 adds manual incidents and dashboard statistics for the signed-in owner.
-React and Tailwind run through Vite. Express uses Mongoose for persistence.
+OpsPulse is a cloud service and incident management workspace built for the
+Frigga Cloud Labs Software Developer Intern assessment. It helps an operator
+answer three questions in one place. Which endpoints did I check, what did
+they return, and which incidents still need attention?
 
-## Phase 5 workspace
+**Checks run only when you select Check now.** A failed observation never
+creates an incident automatically. An operator decides when to report,
+investigate and resolve a problem.
+
+[Local setup](#local-setup) · [API](#api-at-a-glance) · [Verification](docs/verification.md) · [CodeZero activities](docs/CODE0_USAGE.md)
+
+The [assessment checklist](docs/readiness.md) maps the project to the review criteria and tracks pending evidence.
+
+## Features
 
 Sign in and use the sidebar or mobile Menu. The Dashboard loads current
 owner totals and the five most recent checks and incidents. Refresh to
@@ -24,23 +32,64 @@ retrieve changes made elsewhere. There is no background polling.
    reload the latest record before editing again. Sign out on all devices
    ends the session. A session change in another tab clears the workspace.
 
-The workspace uses a dark theme throughout. The mobile drawer shares the
-sidebar background so inactive navigation labels and icons stay readable.
-See [Phase 5 verification](docs/verification.md#phase-5-final-verification--dark-theme-2026-12-27)
-for the final automated results and user-reported manual checks.
+## Architecture
+
+The responsive dark interface uses React, JavaScript, Tailwind CSS and Vite.
+Node.js and Express expose a same-origin JSON API. Mongoose persists accounts,
+services and incidents in MongoDB.
+
+```mermaid
+flowchart LR
+  UI[React workspace] -->|Cookie and JSON| API[Express middleware]
+  API -->|Validated owner requests| C[Route handlers and controllers]
+  C --> M[Mongoose models]
+  M --> DB[(MongoDB)]
+  C -->|Manual check| H[Target validation and DNS]
+  H -->|Pinned HTTP or HTTPS GET| E[Public endpoint]
+```
+
+| Directory | Responsibility |
+| --- | --- |
+| `client/src` | Pages, controls, request hooks, navigation and API client |
+| `server/src` | Config, routes, middleware, controllers, domain services and models |
+| `server/test` | Isolated API and browser tests |
+| `scripts` | Development smoke checks |
+| `docs` | Review evidence and verification history |
 
 ## Local setup
 
-Use Node 24, npm and MongoDB listening on `127.0.0.1:27017`. Run commands
-from the repository root. On Windows use `npm.cmd` in PowerShell.
+Use Node.js 24 with npm, Git and a local MongoDB server listening on
+`127.0.0.1:27017`. For the integrated test, install Chrome on Windows at
+`C:\Program Files\Google\Chrome\Application\chrome.exe`.
 
-1. Run `npm.cmd install` on a fresh checkout. Both workspaces share the root lockfile.
-2. Start MongoDB. Local defaults work without a file. For overrides, copy
-   `server/.env.example` to the ignored `server/.env`. Development uses
-   `opspulse_dev` and generates a signing key on startup when none is configured.
-   Restarting then signs users out but preserves their accounts.
-3. Run `npm.cmd run dev` and open http://127.0.0.1:5173. Use this exact origin.
-   Vite forwards `/api` to Express on port 3000. Enter `q` to stop both.
+From a fresh checkout in PowerShell, start MongoDB first, then run
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd ci
+npm.cmd run dev
+```
+
+Use your checkout path if different. Both workspaces share the root lockfile.
+Open http://127.0.0.1:5173 using this exact origin. Vite forwards `/api` to
+Express. Register a local account to start with an empty dashboard.
+Enter `q` in the development terminal to stop both servers.
+
+### Server environment
+
+Local defaults require no file. To override them, copy `server/.env.example`
+to the ignored `server/.env`. Keep secrets out of client variables and Git.
+
+| Variable | Local default | Constraint |
+| --- | --- | --- |
+| `NODE_ENV` | Unset | Use `production` only with production settings |
+| `PORT` | `3000` | Integer from 1 to 65535 |
+| `CLIENT_ORIGIN` | `http://127.0.0.1:5173` | Exact origin without trailing slash, HTTPS in production |
+| `MONGO_URI` | `mongodb://127.0.0.1:27017/opspulse_dev` | Dedicated named database in production |
+| `JWT_TTL_SECONDS` | `900` | Integer from 1 to 3600 |
+| `JWT_SECRET` | Generated for each dev run | Supply a private random value of at least 32 bytes for persistent sessions |
+
+With an ephemeral key, restarting signs users out but preserves accounts.
 
 ## Checks
 
@@ -55,14 +104,59 @@ Both test suites use random loopback ports, ephemeral keys and their own
 `opspulse_test_` database. Teardown checks ownership before dropping it.
 The browser test skips when Chrome or the build is missing. Check its pass count.
 
-Phase 4 passed 39/39 automated tests, including all 27 Phase 2 and Phase 3
-regressions, and 4/4 development smoke checks. The production build and Git
-whitespace check passed, and the security review is complete.
+Run smoke checks in a second terminal while development is running.
+`npm.cmd run build` produces static assets only. It does not deploy the app.
 
-Chrome's GPU process failed inside the CodeZero execution environment.
-The user independently ran `npm.cmd run test:browser` in the normal VS Code
-PowerShell terminal. The browser authentication regression passed 1/1.
-See [verification](docs/verification.md) for the results by phase.
+Phase 6 passed 39/39 backend tests and 4/4 development smoke checks.
+The independent Windows run passed the production build and both routing
+and browser tests with no skips. Both full and production-only npm audits
+reported zero vulnerabilities. See [verification history](docs/verification.md)
+for the separate sandbox and independent runs.
+
+## Screenshots
+
+### Desktop
+
+The dashboard brings together the latest manual checks and incident activity.
+These captures show a demo workspace at different times.
+
+![Dashboard with four services, health distribution and a resolved incident](docs/screenshots/dashboard.png)
+
+| Sign in | Services |
+| --- | --- |
+| ![OpsPulse sign-in form](docs/screenshots/login.png) | ![Service filters, health results and response times](docs/screenshots/services.png) |
+| **Service details** | **Incidents** |
+| ![Online service with its latest check time](docs/screenshots/service-details.png) | ![Incident list with severity and status filters](docs/screenshots/incidents.png) |
+| **Report an incident** | **Review a resolution** |
+| ![Report form with a demo payment gateway selected](docs/screenshots/report-incident.png) | ![Resolved incident with timestamps and resolution notes](docs/screenshots/resolved-incident.png) |
+
+### Mobile
+
+| Dashboard | Navigation |
+| --- | --- |
+| ![Mobile dashboard with service and incident totals](docs/screenshots/mobile-dashboard.png) | ![Open navigation drawer with Incidents selected](docs/screenshots/mobile-drawer.png) |
+
+[Screenshot inventory](docs/screenshots/README.md)
+
+## API at a glance
+
+Paths below are relative to `/api`.
+
+| Area | Methods and paths |
+| --- | --- |
+| Health | GET `/health` |
+| Session | GET `/auth/csrf`, `/auth/me` · POST `/auth/register`, `/auth/login`, `/auth/logout` |
+| Services | GET and POST `/services` · GET, PATCH and DELETE `/services/:id` · POST `/services/:id/check` |
+| Incidents | GET and POST `/incidents` · GET, PATCH and DELETE `/incidents/:id` |
+| Dashboard | GET `/dashboard/stats` |
+
+## Known limitations and trade-offs
+
+- Only the last check is stored. Status can age and does not measure uptime.
+- In-memory limits and service deletion coordination assume one server process.
+- Separate dashboard queries can reflect concurrent changes at different times.
+- Production hosting, HTTPS, network egress policy and database provisioning
+  remain deployment work.
 
 ## Authentication
 

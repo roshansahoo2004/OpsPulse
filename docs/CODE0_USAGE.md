@@ -1,5 +1,77 @@
 # CodeZero activity
 
+The following five examples distinguish CodeZero-assisted engineering from
+the user's independent checks. [Verification history](verification.md) records
+commands, outcomes and limitations. The dated work log below preserves earlier
+failures and interim task states.
+
+## 1. Restore sessions safely
+
+**Objective.** Keep users signed in after refresh and support logout across devices.
+CodeZero implemented the cookie and CSRF flow and reviewed production defaults.
+The server checks a session version on each protected request, so logout
+invalidates older tokens. The user ran the browser flow in Windows PowerShell
+when sandbox Chrome failed. Registration, refresh, logout and anonymous refresh
+passed in one case. The later expanded case also passed login and expiry.
+
+Evidence in `server/src/routes/auth.js`, `server/src/middleware/auth.js`,
+`server/src/middleware/csrf.js` and the eight cases in `server/test/auth.test.js`.
+
+## 2. Check a service without trusting its hostname
+
+**Objective.** Prevent manual checks from reaching private destinations.
+CodeZero helped implement address validation, pinned connections, preserved TLS
+identity, deadlines and bounded concurrency. Injected network doubles exercise
+failure paths without real outbound requests. Phase 3 passed 27 cumulative
+tests. The user's later independent integrated run exercised manual checks and
+offline feedback. The network policy assertions came from automated backend
+tests, with no separate user security audit claimed.
+
+Evidence in `server/src/utils/target.js`, `server/src/services/healthCheck.js`,
+`server/test/target.test.js` and `server/test/healthCheck.test.js`.
+
+## 3. Preserve incidents when services disappear
+
+**Objective.** Keep incident history usable on standalone MongoDB.
+CodeZero implemented name snapshots, detachment, repair and guarded transitions.
+Security review led to quota checks and handling partially detached links.
+Dashboard totals still include historical incidents. The user independently
+ran the integrated deletion scenario and reported manually reopening an incident.
+
+Evidence in `server/src/services/incidentLinks.js`, `server/test/incidents.test.js`
+and `server/test/dashboard.test.js`. The two suites contain 12 cases together.
+
+## 4. Protect account changes and pending writes
+
+**Objective.** Avoid stale account data and duplicate submissions across navigation.
+CodeZero's security review identified component-local locks and stale tab state.
+The client now broadcasts identity changes, checks the account around protected
+requests and holds a per-tab lock outside page components. The user confirmed
+cross-tab logout manually. The integrated scenario passed the pending-check
+navigation regression. Server-wide create idempotency remains outside scope.
+
+Evidence in `client/src/App.jsx`, `client/src/api.js`,
+`client/src/components/Resource.jsx` and `server/test/scenario.js`.
+
+## 5. Diagnose a disappearing mobile drawer
+
+**Objective.** Keep the modal open and focused until dismissal or navigation.
+The user's first independent failure reported `drawer focus`. CodeZero added
+explicit focus handling and diagnostics. The second failure showed H1 active
+with no modal at 360px. Code review found that a queued Dashboard alias could
+dismiss the drawer. CodeZero added route equivalence checks and a regression
+that delivers the alias during opening. The first fix alone was insufficient.
+
+The user's PowerShell run passed 2/2 after the routing fix and again after
+the dark drawer contrast change. The user also checked visibility, focus
+and Escape. Sandbox GPU failures are recorded separately below.
+
+Evidence in `client/src/navigation.js`, `client/src/components/Shell.jsx`,
+`server/test/browser.test.js` and `server/test/scenario.js`.
+
+<details>
+<summary>Original engineering log and verification chronology</summary>
+
 ## Phase 4 — Incident management and dashboard APIs
 
 Work item `6b302cc41b66acaa64d1d45c` ran on the existing main checkout.
@@ -246,3 +318,19 @@ assessment was reported.
   `npm.cmd run verify:dev` passed 4/4 for /, /src/main.jsx, /api/health and
   /api/auth/me. Both servers stopped cleanly with q.
 - `git diff --check` and a separate trailing whitespace scan of client/src passed.
+
+</details>
+
+## Phase 6 verification follow-up
+
+CodeZero recorded registry access and Chrome GPU failures in the sandbox.
+The user independently ran both npm audits in normal VS Code PowerShell.
+Each reported 0 vulnerabilities. Vite v8.4.6 transformed 35 modules in
+217 ms. CSS measured 15.71 kB (4.50 kB gzip) and JavaScript 242.11 kB
+(76.25 kB gzip). The navigation race regression passed in 1.2615 ms and
+the integrated browser regression in 5597.6406 ms. Total duration was
+6609.2488 ms for 2 tests, 2 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo.
+
+CodeZero separately reviewed locally reachable Git history with redacted
+pattern checks. No confirmed secret was found. See the [verification log](verification.md)
+for scope and limitations. Real screenshots remain pending.

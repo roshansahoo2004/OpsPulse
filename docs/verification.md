@@ -433,3 +433,139 @@ assessment was reported.
   `npm.cmd run verify:dev` passed 4/4 for /, /src/main.jsx, /api/health and
   /api/auth/me. Both servers stopped cleanly with q.
 - `git diff --check` and a separate trailing whitespace scan of client/src passed.
+
+## Phase 6 — submission checks
+
+### Repository and audit baseline
+
+On 2026-12-27 the user independently ran
+`git ls-remote https://github.com/roshansahoo2004/opspulse.git refs/heads/main`
+in normal VS Code PowerShell after the sandbox connection failed.
+
+```text
+2655120a98927a3e8ce1b1432a54b907a917bfd8 refs/heads/main
+```
+
+Local `git status --short --branch` was clean on main. Both values from
+`git rev-parse HEAD origin/main` matched that live commit before Phase 6 edits.
+
+| Review area | Evidence and disposition |
+| --- | --- |
+| Boundaries | React pages compose controls and hooks. The API client handles sessions and CSRF. Express routes apply validation and ownership filters before persistence. Health, link repair and dashboard logic have dedicated services. |
+| Authentication | Salted scrypt, versioned HS256 sessions, HttpOnly SameSite=Lax cookies, production Secure, exact origin and signed CSRF checks. Errors omit internal exception details. Production config requires HTTPS, a named database and a secret of at least 32 bytes. |
+| Resource limits | Owner-scoped filters and compound indexes, literal search up to 100 characters, pages capped at 1000 and 50 rows. Unanchored searches can still scan owner records. Retain as a documented scale limitation. |
+| Outbound requests | Public address policy checks both DNS families, pins the address, preserves TLS identity and stops at headers without redirects. Five-second deadline, per-owner limits and process-local concurrency caps. Deployment still needs egress restrictions. |
+| Sensitive data | Current checkout search found no matches for selected private-key headers, credentialed MongoDB URIs, GitHub/AWS key patterns or populated JWT_SECRET assignments. Five commit file lists showed only server/.env.example among environment paths. Its secret is blank. .gitignore excludes local environment files. This did not scan all historical blob contents. |
+| Dependencies | Direct imports and build configuration account for the declared runtime and development packages. Both `npm.cmd audit` and `npm.cmd audit --omit=dev` failed at the registry advisory endpoint. External launcher setup failed. Severity and production reachability remain unknown. Compare full and runtime reports independently, including build-tool exposure, before deciding on fixes. |
+
+No confirmed defect requiring a source or dependency change was identified in this review.
+
+### Regression run on 2655120 (documentation edits only)
+
+- `npm.cmd test` passed 39/39 in 9687.1943 ms, zero skipped.
+  In server/test, auth covers credentials, cookies, CSRF, limits and bad input (8).
+  Services covers ownership, CRUD, filtering, cancellation and races (11).
+  Target and healthCheck cover address policy, DNS, TLS, deadlines and classification (3 + 5).
+  Incidents covers lifecycle, validation, retention and recovery (10).
+  Dashboard reconciles buckets, recent records and owner isolation (2).
+- `npm.cmd run build` passed with Vite 8.4.6, 35 modules in 220 ms.
+- `npm.cmd run test:browser` exited 1 (2 tests, 1 passed, 1 failed, 0 skipped).
+  Routing passed. Chrome GPU startup failed with -1073741790 before workflow
+  assertions. The external runner could not start. The earlier independent
+  2/2 on the unchanged dark implementation remains historical evidence.
+  The scenario covers authentication, drawer focus, responsive navigation,
+  cross-tab notification, CRUD, retained history and dashboard reconciliation.
+  Test databases use random loopback names and ownership-checked cleanup.
+  Injected DNS and HTTP doubles keep health checks local.
+- `npm.cmd run dev` followed by `npm.cmd run verify:dev` passed 4/4.
+  Both servers stopped with q. `git diff --check` passed with an LF/CRLF notice.
+
+For fresh independent evidence in normal PowerShell with local MongoDB running
+
+```powershell
+Set-Location D:\OpsPulse
+npm.cmd audit
+npm.cmd audit --omit=dev
+npm.cmd run build
+npm.cmd run test:browser
+```
+
+The independent results below resolve the earlier registry and browser checks.
+
+### Installation and submission review
+
+A disposable directory under the ignored root dist directory received copies
+of the root and both workspace manifests plus package-lock.json. Running
+`npm.cmd ci` there installed 140 packages in 4 seconds. The copied manifests
+and lockfile were removed. The isolated node_modules was left in ignored build
+output. Server startup and smoke checks used the working checkout separately.
+No advisory clearance or fresh-clone launch is inferred from installation.
+See the [assessment checklist](readiness.md) for remaining work.
+
+### Phase 6 independent verification
+
+The user ran the following commands in normal VS Code PowerShell outside
+the CodeZero sandbox. These results supersede the blocked checks for
+submission purposes. Earlier sandbox failures remain recorded above.
+
+| Command | Reported result |
+| --- | --- |
+| `npm.cmd audit` | Found 0 vulnerabilities. |
+| `npm.cmd audit --omit=dev` | Found 0 vulnerabilities. |
+| `npm.cmd run build` | Vite v8.4.6, 35 modules transformed, passed in 217 ms |
+| `npm.cmd run test:browser` | 2 passed, 0 failed, 0 cancelled, 0 skipped, 0 todo, 6609.2488 ms total |
+
+Build output was 15.71 kB CSS (4.50 kB gzip) and 242.11 kB JavaScript
+(76.25 kB gzip).
+
+| Test | Outcome | Duration |
+| --- | --- | ---: |
+| Navigation race regression | Passed | 1.2615 ms |
+| Integrated browser regression | Passed | 5597.6406 ms |
+
+### Read-only Git history review
+
+The local checkout was non-shallow. A pattern scan enumerated all objects
+reachable from local refs with `git rev-list --objects --all` and inspected
+5 commit objects, 42 trees (entry names) and 95 distinct blobs. Patterns
+covered private key headers, selected provider tokens, credential-bearing
+URLs, JWTs, bearer tokens, sensitive assignments and filenames.
+
+No confirmed secret was found. Redacted review attributed the matches to
+ignore patterns, authentication UI strings and isolated authentication test
+fixtures. No credential values are reproduced. The local pattern review
+does not cover unreachable objects or remote-only refs and cannot rule out
+unrecognized formats. Gitleaks was unavailable locally. For an optional
+independent check with Gitleaks installed, run from the checkout root
+
+```powershell
+gitleaks git --redact=100 --log-opts="--all" .
+```
+
+### Phase 6 screenshot integration
+
+The user supplied nine real application captures. All expected filenames
+matched exactly. System.Drawing decoded each file as PNG with validation
+enabled. Visual inspection confirmed the expected screen or dialog in each
+capture. The [inventory](screenshots/README.md) records the measured sizes.
+All 18 root README targets resolved locally, including nine PNGs and both
+section anchors. The inventory link back to the gallery also resolved.
+
+The original captures showed an account email in all seven desktop views
+and the mobile dashboard, including dimmed dialog backgrounds. The password
+was masked. No plaintext password, API key or token was visible.
+
+### Screenshot privacy verification
+
+With user approval, the only edits to the genuine captures were opaque
+overlays replacing email pixels with the surrounding background color.
+The eight affected files include the login form, the mobile dashboard and
+all six other desktop captures, including the three dimmed dialog headers.
+The mobile drawer had no visible email and was left unchanged.
+
+All nine saved files decoded as PNGs at their original dimensions. For each
+image, the decoded pixel digest matched the original image with only the
+approved rectangle filled, or the unmodified original for the drawer.
+Visual inspection of the captures and final affected regions found no
+visible personal email, plaintext password, API key or token. Login password
+masking remains intact. No original-image backups were added to the repository.
